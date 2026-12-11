@@ -1,0 +1,10 @@
+{
+  "name": "amer-karim-vernier-micrometer-trainer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vernier caliper and micrometer readings with least count and zero error, and a drill with a score, by Amer Karim",
+  "type": "commonjs",
+  "scripts": { "test": "node --test" },
+  "license": "MIT",
+  "author": "Amer Karim"
+}
