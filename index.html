@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amer Karim — Vernier and Micrometer Trainer</title>
+<style>
+:root{--bg:#0f1117;--card:#171a23;--line:#2a2f3d;--txt:#e8eaf0;--dim:#9aa3b5;--acc:#4da3ff;--good:#4ade80;--bad:#ff8a8a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:26px 20px 8px;max-width:920px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}
+header p{color:var(--dim);margin:0;font-size:14px}
+main{max-width:920px;margin:0 auto;padding:10px 20px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:16px;margin:0 0 4px}
+.hint{color:var(--dim);font-size:13px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--dim);gap:4px}
+input,select{background:#0d1017;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;font-size:15px;width:130px}
+button{background:var(--acc);color:#08101c;border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer}
+.out{margin-top:12px;font-size:15px}
+.out table{border-collapse:collapse;width:100%}
+.out td{padding:5px 8px;border-bottom:1px solid var(--line)}
+.out td:first-child{color:var(--dim);width:46%}
+.err{color:var(--bad)}
+.good{color:var(--good)}
+.bad{color:var(--bad)}
+.big{font-size:20px;font-weight:600}
+canvas{width:100%;max-width:840px;background:#0d1017;border:1px solid #2a2f3d;border-radius:10px;display:block;margin-top:12px}
+footer{max-width:920px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Vernier and Micrometer Trainer</h1>
+  <p>Read a scale the way the practical asks: the main scale, the line that coincides, and the least count. Then a drill with a score, including a zero error to correct. Built by Amer Karim for Thanawiya physics practicals.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Vernier caliper</h2>
+    <p class="hint">Reading = main scale + (coinciding line x least count).</p>
+    <div class="row">
+      <label>Main scale (mm)<input id="vmain" type="number" step="any" value="12"></label>
+      <label>Coinciding line<input id="vline" type="number" step="1" value="3"></label>
+      <label>Least count<select id="vlc"><option value="0.1">0.1 mm</option><option value="0.05">0.05 mm</option><option value="0.02">0.02 mm</option></select></label>
+      <button id="btnV">Read it</button>
+    </div>
+    <div class="out" id="outV"></div>
+    <canvas id="cv" width="840" height="220"></canvas>
+  </section>
+  <section class="card">
+    <h2>2. Micrometer</h2>
+    <p class="hint">Reading = sleeve + (thimble division x 0.01 mm), then subtract the zero error.</p>
+    <div class="row">
+      <label>Sleeve (mm)<input id="msleeve" type="number" step="0.5" value="3.5"></label>
+      <label>Thimble division<input id="mthimble" type="number" step="1" value="24"></label>
+      <label>Zero error (mm)<input id="mzero" type="number" step="0.01" value="0.02"></label>
+      <button id="btnM">Read it</button>
+    </div>
+    <div class="out" id="outM"></div>
+  </section>
+  <section class="card">
+    <h2>3. Drill</h2>
+    <p class="hint">Work out the reading and type it in millimetres.</p>
+    <div class="row">
+      <button id="btnNew">New question</button>
+      <label>Your answer (mm)<input id="ans" type="text" placeholder="e.g. 12.35"></label>
+      <button id="btnCheck">Check</button>
+    </div>
+    <div class="out" id="outDrill"></div>
+  </section>
+</main>
+<footer>Amer Karim · vernier and micrometer · the reading, the least count, and the zero error that has to come off.</footer>
+<script src="lib.js"></script>
+<script>
+function $(id){ return document.getElementById(id); }
+function fail(el, m){ el.innerHTML = '<span class="err">' + m + '</span>'; }
+function table(el, rows){ var h = '<table>'; for (var i = 0; i < rows.length; i++) h += '<tr><td>' + rows[i][0] + '</td><td>' + rows[i][1] + '</td></tr>'; el.innerHTML = h + '</table>'; }
+
+function drawVernier(main, line, lc, lines) {
+  var cv = $('cv'), ctx = cv.getContext && cv.getContext('2d');
+  if (!ctx) return;
+  var W = cv.width, H = cv.height, x0 = 40, scale = 24;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = '#2a2f3d'; ctx.fillStyle = '#9aa3b5'; ctx.font = '12px system-ui';
+  // main scale: millimetre ticks
+  for (var mm = Math.max(0, main - 3); mm <= main + 6; mm++) {
+    var x = x0 + (mm - (main - 3)) * scale;
+    var tall = mm % 5 === 0;
+    ctx.beginPath(); ctx.moveTo(x, 40); ctx.lineTo(x, tall ? 80 : 64); ctx.stroke();
+    if (tall) ctx.fillText(String(mm), x - 4, 32);
+  }
+  // vernier scale sliding with the main reading
+  var vx = x0 + 3 * scale;
+  var vlcPx = (lc * 10) * scale; // the vernier's ten divisions span 9, 4.5 or 1.8 mm
+  ctx.strokeStyle = '#4da3ff';
+  ctx.beginPath(); ctx.moveTo(vx, 92); ctx.lineTo(vx + 10 * vlcPx, 92); ctx.stroke();
+  for (var i = 0; i <= 10; i++) {
+    var xi = vx + i * vlcPx;
+    ctx.beginPath(); ctx.moveTo(xi, 92); ctx.lineTo(xi, i === line ? 130 : 112); ctx.stroke();
+    if (i % 5 === 0) { ctx.fillStyle = '#9aa3b5'; ctx.fillText(String(i), xi - 3, 148); }
+  }
+  ctx.fillStyle = '#4ade80';
+  ctx.fillText('coincides here', vx + line * vlcPx - 30, 172);
+}
+
+$('btnV').onclick = function(){
+  var lc = Number($('vlc').value);
+  var lines = Math.round(10 * (lc === 0.1 ? 1 : (lc === 0.05 ? 2 : 5)));
+  var r = ScaleLib.vernier(Number($('vmain').value), Number($('vline').value), lc);
+  if (!r.ok) { fail($('outV'), r.reason); return; }
+  table($('outV'), [
+    ['Main scale', r.main + ' mm'],
+    ['Coinciding line', r.line + ' x ' + r.leastCount + ' mm = ' + r.vernierPart + ' mm'],
+    ['Reading', '<span class="big">' + r.reading.toFixed(2) + ' mm</span>']
+  ]);
+  drawVernier(r.main, r.line, lc, lines);
+};
+$('btnM').onclick = function(){
+  var r = ScaleLib.micrometer(Number($('msleeve').value), Number($('mthimble').value), Number($('mzero').value));
+  if (!r.ok) { fail($('outM'), r.reason); return; }
+  table($('outM'), [
+    ['Sleeve', r.sleeve + ' mm'],
+    ['Thimble', r.thimble + ' x 0.01 mm = ' + (r.thimble * 0.01).toFixed(2) + ' mm'],
+    ['Reading before correction', r.raw.toFixed(2) + ' mm'],
+    ['Zero error', (r.zeroError > 0 ? '+' : '') + r.zeroError.toFixed(2) + ' mm'],
+    ['Corrected reading', '<span class="big">' + r.corrected.toFixed(2) + ' mm</span>']
+  ]);
+};
+var current = null, score = { right: 0, wrong: 0 };
+function newQuestion(){
+  current = ScaleLib.makeQuestion(Math.floor(Math.random() * 1e9));
+  $('ans').value = '';
+  render();
+}
+function render(verdict){
+  var q = current, rows;
+  if (q.kind === 'vernier') {
+    rows = [['Vernier caliper', 'main scale ' + q.main + ' mm, line ' + q.line + ' coincides, least count ' + q.leastCount + ' mm']];
+  } else {
+    rows = [['Micrometer', 'sleeve ' + q.sleeve.toFixed(1) + ' mm, thimble division ' + q.thimble + ' (0.01 mm each), no zero error']];
+  }
+  if (verdict) rows.push(['Your answer', verdict]);
+  rows.push(['Score', score.right + ' right, ' + score.wrong + ' wrong']);
+  table($('outDrill'), rows);
+}
+$('btnNew').onclick = newQuestion;
+$('btnCheck').onclick = function(){
+  if (!current) { newQuestion(); return; }
+  var r = ScaleLib.checkAnswer(current, $('ans').value);
+  if (!r.ok) { fail($('outDrill'), r.reason); return; }
+  if (r.correct) { score.right += 1; render('<span class="good">right</span>'); }
+  else { score.wrong += 1; render('<span class="bad">not right: the reading is ' + r.expected.toFixed(2) + ' mm, you were out by ' + r.offBy.toFixed(2) + '</span>'); }
+};
+$('btnV').onclick(); $('btnM').onclick(); newQuestion();
+</script>
+</body>
+</html>
