@@ -78,36 +78,44 @@ function $(id){ return document.getElementById(id); }
 function fail(el, m){ el.innerHTML = '<span class="err">' + m + '</span>'; }
 function table(el, rows){ var h = '<table>'; for (var i = 0; i < rows.length; i++) h += '<tr><td>' + rows[i][0] + '</td><td>' + rows[i][1] + '</td></tr>'; el.innerHTML = h + '</table>'; }
 
-function drawVernier(main, line, lc, lines) {
+function drawVernier(main, line, lc) {
   var cv = $('cv'), ctx = cv.getContext && cv.getContext('2d');
   if (!ctx) return;
-  var W = cv.width, H = cv.height, x0 = 40, scale = 24;
+  var W = cv.width, H = cv.height;
+  var n = Math.round(10 * (lc === 0.1 ? 1 : (lc === 0.05 ? 2 : 5))); // divisions on the vernier
+  var divMm = 1 - lc;                                                // each vernier division is this long
+  var reading = main + line * lc;
+  var leftMm = main - 1.5, rightMm = reading + n * divMm + 1;
+  var spanMm = rightMm - leftMm;
+  var px = Math.min(26, (W - 60) / spanMm);
+  var X0 = 30 - leftMm * px;
+  function xOf(mm) { return X0 + mm * px; }
   ctx.clearRect(0, 0, W, H);
-  ctx.strokeStyle = '#2a2f3d'; ctx.fillStyle = '#9aa3b5'; ctx.font = '12px system-ui';
-  // main scale: millimetre ticks
-  for (var mm = Math.max(0, main - 3); mm <= main + 6; mm++) {
-    var x = x0 + (mm - (main - 3)) * scale;
-    var tall = mm % 5 === 0;
-    ctx.beginPath(); ctx.moveTo(x, 40); ctx.lineTo(x, tall ? 80 : 64); ctx.stroke();
-    if (tall) ctx.fillText(String(mm), x - 4, 32);
+  ctx.font = '12px system-ui';
+  // main scale: one tick per millimetre, numbered every five
+  ctx.strokeStyle = '#3a4152'; ctx.fillStyle = '#9aa3b5';
+  for (var mm = Math.ceil(leftMm); mm <= Math.floor(rightMm); mm++) {
+    var x = xOf(mm), tall = mm % 5 === 0;
+    ctx.beginPath(); ctx.moveTo(x, 34); ctx.lineTo(x, tall ? 74 : 58); ctx.stroke();
+    if (tall) ctx.fillText(String(mm), x - 4, 26);
   }
-  // vernier scale sliding with the main reading
-  var vx = x0 + 3 * scale;
-  var vlcPx = (lc * 10) * scale; // the vernier's ten divisions span 9, 4.5 or 1.8 mm
+  // the vernier scale, its zero at the reading and each division a little shorter than a millimetre
+  var y = 96;
   ctx.strokeStyle = '#4da3ff';
-  ctx.beginPath(); ctx.moveTo(vx, 92); ctx.lineTo(vx + 10 * vlcPx, 92); ctx.stroke();
-  for (var i = 0; i <= 10; i++) {
-    var xi = vx + i * vlcPx;
-    ctx.beginPath(); ctx.moveTo(xi, 92); ctx.lineTo(xi, i === line ? 130 : 112); ctx.stroke();
-    if (i % 5 === 0) { ctx.fillStyle = '#9aa3b5'; ctx.fillText(String(i), xi - 3, 148); }
+  ctx.beginPath(); ctx.moveTo(xOf(reading), y); ctx.lineTo(xOf(reading + n * divMm), y); ctx.stroke();
+  for (var i = 0; i <= n; i++) {
+    var xi = xOf(reading + i * divMm), hit = i === line;
+    ctx.strokeStyle = hit ? '#4ade80' : '#4da3ff';
+    ctx.lineWidth = hit ? 2 : 1;
+    ctx.beginPath(); ctx.moveTo(xi, y); ctx.lineTo(xi, hit ? 138 : 116); ctx.stroke();
+    if (i % 5 === 0) { ctx.fillStyle = '#9aa3b5'; ctx.fillText(String(i), xi - 3, 154); }
   }
+  ctx.lineWidth = 1;
   ctx.fillStyle = '#4ade80';
-  ctx.fillText('coincides here', vx + line * vlcPx - 30, 172);
+  ctx.fillText('line ' + line + ' coincides with ' + (main + line) + ' mm', xOf(reading + line * divMm) - 40, 176);
 }
-
 $('btnV').onclick = function(){
   var lc = Number($('vlc').value);
-  var lines = Math.round(10 * (lc === 0.1 ? 1 : (lc === 0.05 ? 2 : 5)));
   var r = ScaleLib.vernier(Number($('vmain').value), Number($('vline').value), lc);
   if (!r.ok) { fail($('outV'), r.reason); return; }
   table($('outV'), [
@@ -115,7 +123,7 @@ $('btnV').onclick = function(){
     ['Coinciding line', r.line + ' x ' + r.leastCount + ' mm = ' + r.vernierPart + ' mm'],
     ['Reading', '<span class="big">' + r.reading.toFixed(2) + ' mm</span>']
   ]);
-  drawVernier(r.main, r.line, lc, lines);
+  drawVernier(r.main, r.line, lc);
 };
 $('btnM').onclick = function(){
   var r = ScaleLib.micrometer(Number($('msleeve').value), Number($('mthimble').value), Number($('mzero').value));
