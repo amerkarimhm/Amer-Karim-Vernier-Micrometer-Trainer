@@ -58,3 +58,5 @@ Open `index.html` in a browser. No build step, no network calls.
 MIT. See `LICENSE`.
 
 Built by Amer Karim.
+
+الصفحة عربية بالكامل: العنوان والبطاقات الثلاث والتلميحات وجداول النتائج ورسائل الرفض، مع عزل الأرقام في اتجاه من اليسار إلى اليمين.

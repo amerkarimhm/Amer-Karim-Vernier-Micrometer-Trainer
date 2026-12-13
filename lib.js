@@ -10,20 +10,20 @@
   // Vernier caliper: the main scale reading plus the vernier line that coincides.
   // leastCount is the smallest value the vernier can read, typically 0.1, 0.05 or 0.02 mm.
   function vernier(mainMm, lineIndex, leastCount) {
-    if (!fin(mainMm)) return { ok: false, reason: 'The main scale reading must be a number of millimetres.' };
-    if (!fin(lineIndex) || lineIndex < 0 || lineIndex !== Math.round(lineIndex)) return { ok: false, reason: 'The coinciding vernier line must be a whole number, 0 or more.' };
-    if (!fin(leastCount) || leastCount <= 0) return { ok: false, reason: 'The least count must be a positive number.' };
+    if (!fin(mainMm)) return { ok: false, reason: 'قراءة التدريج الرئيسي يجب أن تكون عددًا بالمليمتر.' };
+    if (!fin(lineIndex) || lineIndex < 0 || lineIndex !== Math.round(lineIndex)) return { ok: false, reason: 'الخط المنطبق يجب أن يكون عددًا صحيحًا، صفرًا أو أكثر.' };
+    if (!fin(leastCount) || leastCount <= 0) return { ok: false, reason: 'أصغر تدريج يجب أن يكون عددًا موجبًا.' };
     var vernierPart = lineIndex * leastCount;
     return { ok: true, main: mainMm, line: lineIndex, leastCount: leastCount, vernierPart: round(vernierPart, 4), reading: round(mainMm + vernierPart, 4) };
   }
 
   // Micrometer: sleeve reading in millimetres plus the thimble division (0.01 mm each).
   function micrometer(sleeveMm, thimbleDivision, zeroError) {
-    if (!fin(sleeveMm)) return { ok: false, reason: 'The sleeve reading must be a number of millimetres.' };
+    if (!fin(sleeveMm)) return { ok: false, reason: 'قراءة الجلبة يجب أن تكون عددًا بالمليمتر.' };
     if (!fin(thimbleDivision) || thimbleDivision < 0 || thimbleDivision > 49 || thimbleDivision !== Math.round(thimbleDivision)) {
-      return { ok: false, reason: 'The thimble division must be a whole number from 0 to 49.' };
+      return { ok: false, reason: 'تدريج الأسطوانة يجب أن يكون عددًا صحيحًا من 0 إلى 49.' };
     }
-    if (zeroError !== undefined && !fin(zeroError)) return { ok: false, reason: 'The zero error must be a number of millimetres.' };
+    if (zeroError !== undefined && !fin(zeroError)) return { ok: false, reason: 'خطأ الصفر يجب أن يكون عددًا بالمليمتر.' };
     var ze = zeroError || 0;
     var raw = sleeveMm + thimbleDivision * 0.01;
     return { ok: true, sleeve: sleeveMm, thimble: thimbleDivision, raw: round(raw, 4), zeroError: ze, corrected: round(raw - ze, 4) };
@@ -32,8 +32,8 @@
   // Correct a vernier reading for a zero error, in the same sign convention: a
   // caliper that closes on +0.03 reads 0.03 too much, so the error is subtracted.
   function correctZero(reading, zeroError) {
-    if (!fin(reading)) return { ok: false, reason: 'The reading must be a number.' };
-    if (!fin(zeroError)) return { ok: false, reason: 'The zero error must be a number.' };
+    if (!fin(reading)) return { ok: false, reason: 'القراءة يجب أن تكون عددًا.' };
+    if (!fin(zeroError)) return { ok: false, reason: 'خطأ الصفر يجب أن يكون عددًا.' };
     return { ok: true, reading: reading, zeroError: zeroError, corrected: round(reading - zeroError, 4) };
   }
 
@@ -59,9 +59,9 @@
 
   function checkAnswer(question, given) {
     var text = String(given).trim();
-    if (text === '') return { ok: false, reason: 'Type a number of millimetres.' };
+    if (text === '') return { ok: false, reason: 'اكتب عددًا بالمليمتر.' };
     var g = Number(text);
-    if (!fin(g)) return { ok: false, reason: 'That is not a number of millimetres.' };
+    if (!fin(g)) return { ok: false, reason: 'هذا ليس عددًا بالمليمتر.' };
     var diff = Math.abs(g - question.answer);
     return { ok: true, correct: diff < 1e-6, expected: question.answer, offBy: round(diff, 4) };
   }
