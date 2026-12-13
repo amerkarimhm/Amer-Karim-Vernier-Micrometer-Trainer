@@ -85,6 +85,7 @@ function drawVernier(main, line, lc) {
   var cv = $('cv'), ctx = cv.getContext && cv.getContext('2d');
   if (!ctx) return;
   var W = cv.width, H = cv.height;
+  if ('direction' in ctx) ctx.direction = 'ltr';
   var n = Math.round(10 * (lc === 0.1 ? 1 : (lc === 0.05 ? 2 : 5)));
   var divMm = 1 - lc;
   var reading = main + line * lc;
